@@ -396,7 +396,7 @@ function normPlan(p){
   if(!lanes.length)lanes.push("General");
   return fixColors({id:String(p.id||uid()),name:String(p.name||"Untitled timeline"),subtitle:String(p.subtitle||""),sample:!!p.sample,
     holidays:(Array.isArray(p.holidays)?p.holidays:[]).filter(function(h){return h&&toN(h.date)!=null}).map(function(h){return{date:h.date,name:String(h.name||"Holiday")}}),
-    viewFrom:toN(p.viewFrom)!=null?p.viewFrom:"",viewTo:toN(p.viewTo)!=null?p.viewTo:"",scale:SCALES[p.scale]?p.scale:"day",showToday:p.showToday!==false,chartFit:p.chartFit==="slide"?"slide":"full",hideSummary:!!p.hideSummary,
+    viewFrom:toN(p.viewFrom)!=null?p.viewFrom:"",viewTo:toN(p.viewTo)!=null?p.viewTo:"",scale:SCALES[p.scale]?p.scale:"day",showToday:p.showToday!==false,chartFit:p.chartFit==="slide"?"slide":"full",hideSummary:!!p.hideSummary,fill:!!p.fill,
     lanes:lanes,platforms:nameList(p.platforms,items.map(function(it){return it.group})),platformColors:p.platformColors,
     items:items,createdAt:+p.createdAt||Date.now(),updatedAt:+p.updatedAt||0,
     history:(Array.isArray(p.history)?p.history:[]).filter(function(h){return h&&h.by}).slice(-30),
@@ -427,7 +427,7 @@ var example=freshExample();
 function cur(){return (curId&&plans[curId])||example}
 function sortedIds(){return Object.keys(plans).sort(function(a,b){return plans[b].updatedAt-plans[a].updatedAt})}
 function saveLocal(){lsSet(LS_PLANS,JSON.stringify(plans));if(curId)lsSet(LS_CUR,curId)}
-function wire(p){return{name:p.name,subtitle:p.subtitle,holidays:p.holidays,viewFrom:p.viewFrom,viewTo:p.viewTo,scale:p.scale,showToday:p.showToday,chartFit:p.chartFit,hideSummary:p.hideSummary,lanes:p.lanes,platforms:p.platforms,platformColors:p.platformColors,items:p.items,createdAt:p.createdAt,updatedAt:p.updatedAt,history:p.history,live:p.live}}
+function wire(p){return{name:p.name,subtitle:p.subtitle,holidays:p.holidays,viewFrom:p.viewFrom,viewTo:p.viewTo,scale:p.scale,showToday:p.showToday,chartFit:p.chartFit,hideSummary:p.hideSummary,fill:p.fill,lanes:p.lanes,platforms:p.platforms,platformColors:p.platformColors,items:p.items,createdAt:p.createdAt,updatedAt:p.updatedAt,history:p.history,live:p.live}}
 
 var timers={}, inflight={}, again={};
 function schedule(id){if(mode!=="cloud")return;clearTimeout(timers[id]);timers[id]=setTimeout(function(){flush(id)},800)}
@@ -514,6 +514,7 @@ document.getElementById("app").innerHTML=
          '<label class="field">To <input id="view-to" type="text" class="date-in" placeholder="dd/mm/yyyy" autocomplete="off"></label>'+
          '<label class="field check"><input id="show-today" type="checkbox"> Today</label>'+
          '<label class="field check"><input id="show-summary" type="checkbox"> Summary</label>'+
+         '<label class="field check" title="Stretch a short timeline so it fills the whole 16:9 slide"><input id="fill-slide" type="checkbox"> Fill slide</label>'+
          '<button id="btn-copy" class="btn" type="button" title="Copy the 16:9 timeline, then paste it into PowerPoint">Copy image</button>'+
          '<button id="btn-png" class="btn primary" type="button" title="16:9 image, the same shape as a PowerPoint slide">Export PNG</button>'+
        '</div></div>'+
@@ -831,7 +832,7 @@ function buildChart(p,availW,padR,fit){
     y=BY;
     lanes.forEach(function(L){
       L.y=y;
-      L.groups.forEach(function(g){g.y=y;g.top=pad/2;g.h=Math.max(g.rows*ROWH+6,g.name?(fit?stripNeed(g.name,8):tw(g.name,10.5,true)+14):0)+pad;y+=g.h});
+      L.groups.forEach(function(g){g.y=y;g.top=p.fill?pad/2:0;g.h=Math.max(g.rows*ROWH+6,g.name?(fit?stripNeed(g.name,8):tw(g.name,10.5,true)+14):0)+pad;y+=g.h});
       var need=fit?stripNeed(L.name.toUpperCase(),8.5):tw(L.name.toUpperCase(),11,true)+20, last=L.groups[L.groups.length-1];
       if(y-L.y<need){last.h+=need-(y-L.y);y=L.y+need}
       L.h=y-L.y;
@@ -843,9 +844,15 @@ function buildChart(p,availW,padR,fit){
     if(room<0){fit.fail=true;return ""}
     lanes.forEach(function(L){L.groups.forEach(function(g){nR+=g.rows;nG++})});
     // share the spare height: first a little more space per row, the rest per project
-    ROWH+=Math.min(room/nR,ROWH); BH=Math.max(BH,Math.min(Math.round(ROWH*.62),30)); // a short plan gets taller rows and bars, so it fills the slide
-    layout(0);
-    layout(Math.max(0,(fit.H-8-y)/nG)); // whatever is left is shared by every project, rows centred in it
+    if(p.fill){ // "Fill slide": a short plan gets taller rows and bars, and every project shares what is left, rows centred in it
+      ROWH+=Math.min(room/nR,ROWH); BH=Math.max(BH,Math.min(Math.round(ROWH*.62),30));
+      layout(0);
+      layout(Math.max(0,(fit.H-8-y)/nG));
+    }else{
+      ROWH+=Math.min(room/nR,ROWH*.3);
+      layout(0);
+      layout(Math.min(60,Math.max(0,(fit.H-8-y)/nG)));
+    }
   }
   var BOT=y, HT=BOT+(fit?8:12);
   if(fit){fit.need=HT;HT=Math.max(HT,fit.H)} // exactly 16:9: a short plan keeps white space below so the image fills a slide
@@ -928,6 +935,7 @@ function renderChart(){
   $("#view-from").value=dmy(cur().viewFrom); $("#view-to").value=dmy(cur().viewTo);
   $("#show-today").checked=cur().showToday!==false;
   $("#show-summary").checked=!cur().hideSummary;
+  $("#fill-slide").checked=!!cur().fill;
   document.querySelectorAll("[data-scale]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.scale===cur().scale))});
 }
 document.querySelectorAll("[data-scale]").forEach(function(b){b.addEventListener("click",function(){
@@ -935,6 +943,7 @@ document.querySelectorAll("[data-scale]").forEach(function(b){b.addEventListener
 })});
 $("#show-today").addEventListener("change",function(){cur().showToday=this.checked;touch()});
 $("#show-summary").addEventListener("change",function(){cur().hideSummary=!this.checked;touch()});
+$("#fill-slide").addEventListener("change",function(){cur().fill=this.checked;touch()});
 $("#chart").addEventListener("click",function(e){
   var g=e.target.closest("[data-go]"); if(!g)return;
   var tr=document.querySelector('tr[data-id="'+g.getAttribute("data-go")+'"]'); if(!tr)return;
@@ -1489,7 +1498,7 @@ function packV2(p,who,at){
     return r;
   });
   var cols=G.map(function(g){return String((p.platformColors||{})[g]||"").replace("#","")});
-  var flags=(p.showToday===false?1:0)|(p.chartFit==="slide"?2:0)|(p.hideSummary?4:0); // view settings; left out when all default
+  var flags=(p.showToday===false?1:0)|(p.chartFit==="slide"?2:0)|(p.hideSummary?4:0)|(p.fill?8:0); // view settings; left out when all default
   return [2,p.id,who,Math.round(at/6e4),base,p.name,p.subtitle,["day","week","month"].indexOf(p.scale),d(p.viewFrom),d(p.viewTo),L,G,cols,
     p.holidays.map(function(h){return[toN(h.date)-base,h.name]}),its].concat(flags?[flags]:[]);
 }
@@ -1497,7 +1506,7 @@ function unpackV2(a){
   var base=a[4], L=a[10], G=a[11], cols={};
   function d(v){return v===""||v==null?"":toS(base+v)}
   G.forEach(function(g,i){if(a[12][i])cols[g]="#"+a[12][i]});
-  return {id:a[1],by:a[2],at:a[3]*6e4,plan:{name:a[5],subtitle:a[6],scale:["day","week","month"][a[7]]||"day",showToday:!(a[15]&1),chartFit:a[15]&2?"slide":"full",hideSummary:!!(a[15]&4),viewFrom:d(a[8]),viewTo:d(a[9]),lanes:L,platforms:G,platformColors:cols,
+  return {id:a[1],by:a[2],at:a[3]*6e4,plan:{name:a[5],subtitle:a[6],scale:["day","week","month"][a[7]]||"day",showToday:!(a[15]&1),chartFit:a[15]&2?"slide":"full",hideSummary:!!(a[15]&4),fill:!!(a[15]&8),viewFrom:d(a[8]),viewTo:d(a[9]),lanes:L,platforms:G,platformColors:cols,
     holidays:a[13].map(function(h){return{date:toS(base+h[0]),name:h[1]}}),
     items:a[14].map(function(r){return{id:r[0],lane:L[r[1]],group:r[2]===""||r[2]==null?"":G[r[2]],name:r[3],type:r[4]?"milestone":"task",start:d(r[5]),end:d(r[6]),revEnd:d(r[7]),status:SKEYS[r[8]||0],under:r[9]!==""&&r[9]!=null&&a[14][r[9]]?a[14][r[9]][0]:""}})}};
 }
@@ -1650,7 +1659,7 @@ function liveMsg(m){
     live.retry=0; live.status="live"; live.me=m.me; live.peers=m.peers||[];
     p.live.role=m.role; if(m.view)p.live.view=m.view;
     var pending=live.base?diffSnap(live.base,p):null; // edits made while offline
-    var np=normPlan(Object.assign({},m.plan,{id:p.id,live:p.live,history:p.history,createdAt:p.createdAt,updatedAt:Date.now(),scale:p.scale,showToday:p.showToday,chartFit:p.chartFit,hideSummary:p.hideSummary,viewFrom:p.viewFrom,viewTo:p.viewTo}));
+    var np=normPlan(Object.assign({},m.plan,{id:p.id,live:p.live,history:p.history,createdAt:p.createdAt,updatedAt:Date.now(),scale:p.scale,showToday:p.showToday,chartFit:p.chartFit,hideSummary:p.hideSummary,fill:p.fill,viewFrom:p.viewFrom,viewTo:p.viewTo}));
     if(!np.name||np.name==="Untitled timeline")np.name=m.plan.name||p.name;
     plans[p.id]=np; live.base=snap(np);
     if(pending&&m.role==="edit"){applyPatch(np,pending,null);liveSend(true)}
