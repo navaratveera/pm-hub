@@ -831,7 +831,7 @@ function buildChart(p,availW,padR,fit){
     y=BY;
     lanes.forEach(function(L){
       L.y=y;
-      L.groups.forEach(function(g){g.y=y;g.top=0;g.h=Math.max(g.rows*ROWH+6,g.name?(fit?stripNeed(g.name,8):tw(g.name,10.5,true)+14):0)+pad;y+=g.h});
+      L.groups.forEach(function(g){g.y=y;g.top=pad/2;g.h=Math.max(g.rows*ROWH+6,g.name?(fit?stripNeed(g.name,8):tw(g.name,10.5,true)+14):0)+pad;y+=g.h});
       var need=fit?stripNeed(L.name.toUpperCase(),8.5):tw(L.name.toUpperCase(),11,true)+20, last=L.groups[L.groups.length-1];
       if(y-L.y<need){last.h+=need-(y-L.y);y=L.y+need}
       L.h=y-L.y;
@@ -843,9 +843,9 @@ function buildChart(p,availW,padR,fit){
     if(room<0){fit.fail=true;return ""}
     lanes.forEach(function(L){L.groups.forEach(function(g){nR+=g.rows;nG++})});
     // share the spare height: first a little more space per row, the rest per project
-    ROWH+=Math.min(room/nR,ROWH*.3);
+    ROWH+=Math.min(room/nR,ROWH); BH=Math.max(BH,Math.min(Math.round(ROWH*.62),30)); // a short plan gets taller rows and bars, so it fills the slide
     layout(0);
-    layout(Math.min(60,Math.max(0,(fit.H-8-y)/nG)));
+    layout(Math.max(0,(fit.H-8-y)/nG)); // whatever is left is shared by every project, rows centred in it
   }
   var BOT=y, HT=BOT+(fit?8:12);
   if(fit){fit.need=HT;HT=Math.max(HT,fit.H)} // exactly 16:9: a short plan keeps white space below so the image fills a slide
