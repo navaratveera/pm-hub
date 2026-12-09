@@ -850,12 +850,11 @@ function buildChart(p,availW,padR,fit){
       layout(Math.max(0,(fit.H-8-y)/nG));
     }else{
       ROWH+=Math.min(room/nR,ROWH*.3);
-      layout(0);
-      layout(Math.min(60,Math.max(0,(fit.H-8-y)/nG)));
+      layout(0); // no padding below the rows: the image is cropped to the timeline
     }
   }
   var BOT=y, HT=BOT+(fit?8:12);
-  if(fit){fit.need=HT;HT=Math.max(HT,fit.H)} // exactly 16:9: a short plan keeps white space below so the image fills a slide
+  if(fit){fit.need=HT;if(p.fill)HT=Math.max(HT,fit.H)} // the image ends where the timeline ends; "Fill slide" makes it exactly 16:9
   var o=[];
   o.push('<svg xmlns="http://www.w3.org/2000/svg"'+(fit?' class="slide"':'')+' width="'+SW+'" height="'+HT+'" viewBox="0 0 '+SW+' '+HT+'" font-family="'+FONT+'" role="img" aria-label="'+esc((title||"Timeline")+" chart")+'">');
   o.push('<rect width="'+SW+'" height="'+HT+'" fill="#FFFFFF"/>');
