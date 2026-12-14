@@ -10,7 +10,7 @@ Free project management tools that run in the browser: no sign-up, no server.
 | Timeline Planner | Project Management | [/timeline/](https://navaratveera.github.io/pm-hub/timeline/) | Live | [Navarat V.](https://github.com/navaratveera) |
 | Activity Tracker | Schedule Management | [/activity-tracker/](https://navaratveera.github.io/pm-hub/activity-tracker/) | Live | [Navarat V.](https://github.com/navaratveera) |
 | Risk Register & Heat Map | Risk Management | [/risk-matrix/](https://navaratveera.github.io/pm-hub/risk-matrix/) | Live | [Navarat V.](https://github.com/navaratveera) |
-| Requirement Roadmap | Scope Management | /requirement-roadmap/ | Coming soon | [Piyawan T.](https://github.com/beerpiyawan-del) |
+| Requirement Roadmap | Scope Management | [/requirement-roadmap/](https://navaratveera.github.io/pm-hub/requirement-roadmap/) | Live | [Piyawan T.](https://github.com/beerpiyawan-del) |
 | Work Breakdown Structure | Scope Management | /wbs/ | Coming soon | [Navarat V.](https://github.com/navaratveera) |
 
 Everything people create is saved in their own browser and never leaves their device.
@@ -25,7 +25,7 @@ individual-kpi/     Develop Team - Individual KPIs
 timeline/           Timeline Planner
 activity-tracker/   Activity Tracker
 risk-matrix/        Risk Register & Heat Map
-requirement-roadmap/ Requirement Roadmap (coming soon)
+requirement-roadmap/ Requirement Roadmap
 ```
 
 ## Adding a tool

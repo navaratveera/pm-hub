@@ -63,10 +63,10 @@
     {
       "id": "requirement-roadmap",
       "name": "Requirement Roadmap",
-      "group": "Scope Management - Coming soon",
+      "group": "Scope Management",
       "icon": "roadmap",
       "path": "requirement-roadmap/",
-      "status": "soon",
+      "status": "live",
       "description": "Upload your requirement list in Excel and see every project by status, platform and go-live month, with filters, charts and CSV export.",
       "builders": [
         {
