@@ -516,6 +516,7 @@ document.getElementById("app").innerHTML=
          '<label class="field check"><input id="show-summary" type="checkbox"> Summary</label>'+
          '<label class="field check" title="Stretch a short timeline so it fills the whole 16:9 slide"><input id="fill-slide" type="checkbox"> Fill slide</label>'+
          '<button id="btn-copy" class="btn" type="button" title="Copy the 16:9 timeline, then paste it into PowerPoint">Copy image</button>'+
+         '<button id="btn-pptx" class="btn" type="button" title="One 16:9 slide with shapes and text you can edit in PowerPoint">Export PPTX</button>'+
          '<button id="btn-png" class="btn primary" type="button" title="16:9 image, the same shape as a PowerPoint slide">Export PNG</button>'+
        '</div></div>'+
      '<div class="chart-scroll" id="chart-wrap"><div id="chart"></div></div>'+
@@ -995,6 +996,134 @@ function showImage(blob){
   document.body.appendChild(ov);
 }
 function fileBase(){return (cur().name||"timeline").replace(/[\\/:*?"<>|]+/g,"-").slice(0,80)}
+
+/* PowerPoint export: one 16:9 slide of native shapes and text, read from the drawn chart so it always matches the image */
+function xmlText(s){return String(s==null?"":s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function hex6(c){
+  var m=/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(c||"");
+  if(m)return [1,2,3].map(function(i){return (+m[i]).toString(16).padStart(2,"0")}).join("").toUpperCase();
+  m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c||""); if(!m)return null;
+  return (m[1].length===3?m[1].replace(/./g,"$&$&"):m[1]).toUpperCase();
+}
+function slideXml(svg){
+  var SWE=12192000, SHE=6858000, M=228600; // 13.333 x 7.5 in, with a 0.25 in margin
+  var w=+svg.getAttribute("width"), h=+svg.getAttribute("height"), k=Math.min((SWE-2*M)/w,(SHE-2*M)/h), ox=(SWE-w*k)/2, oy=M, id=1;
+  function A(el,n){return +(el.getAttribute(n)||0)}
+  function xf(b,rot){return '<a:xfrm'+(rot?' rot="16200000"':'')+'><a:off x="'+Math.round(ox+b.x*k)+'" y="'+Math.round(oy+b.y*k)+'"/><a:ext cx="'+Math.max(0,Math.round(b.w*k))+'" cy="'+Math.max(0,Math.round(b.h*k))+'"/>'}
+  function nv(name,descr){return '<p:cNvPr id="'+(++id)+'" name="'+xmlText(name)+'"'+(descr?' descr="'+xmlText(descr)+'"':'')+'/>'}
+  function fillX(el){var c=hex6(el.getAttribute("fill")),o=el.getAttribute("fill-opacity");return c?'<a:solidFill><a:srgbClr val="'+c+'">'+(o?'<a:alpha val="'+Math.round(+o*1e5)+'"/>':'')+'</a:srgbClr></a:solidFill>':'<a:noFill/>'}
+  function lineX(el){var c=hex6(el.getAttribute("stroke"));if(!c)return '<a:ln><a:noFill/></a:ln>';
+    return '<a:ln w="'+Math.round((+el.getAttribute("stroke-width")||1)*k)+'"><a:solidFill><a:srgbClr val="'+c+'"/></a:solidFill>'+(el.getAttribute("stroke-dasharray")?'<a:prstDash val="dash"/>':'')+'</a:ln>'}
+  function paras(t,al){
+    var sp=t.querySelectorAll("tspan"), ls=sp.length?[].map.call(sp,function(s){return s.textContent}):[t.textContent];
+    var sc=A(t,"letter-spacing"), rp=' sz="'+Math.max(100,Math.round(A(t,"font-size")*k/127))+'" b="'+(+t.getAttribute("font-weight")>=600?1:0)+'"'+(sc?' spc="'+Math.round(sc*k/127)+'"':'')+' dirty="0"';
+    return ls.map(function(l){return '<a:p><a:pPr algn="'+al+'"/><a:r><a:rPr lang="'+(/[฀-๿]/.test(l)?"th-TH":"en-US")+'"'+rp+'><a:solidFill><a:srgbClr val="'+(hex6(t.getAttribute("fill"))||"000000")+'"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Tahoma"/></a:rPr><a:t>'+xmlText(l)+'</a:t></a:r></a:p>'}).join("");
+  }
+  function body(t,al){return '<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>'+(t?paras(t,al):'<a:p><a:endParaRPr lang="en-US"/></a:p>')+'</p:txBody>'}
+  function box(el){ // where a shape sits on the chart
+    if(el.tagName==="rect")return{x:A(el,"x"),y:A(el,"y"),w:A(el,"width"),h:A(el,"height")};
+    if(el.tagName==="line")return{x:A(el,"x1"),y:A(el,"y1"),w:A(el,"x2")-A(el,"x1"),h:A(el,"y2")-A(el,"y1")};
+    var p=el.getAttribute("points").trim().split(/\s+/).map(function(q){return q.split(",").map(Number)}), X=p.map(function(q){return q[0]}), Y=p.map(function(q){return q[1]});
+    var x=Math.min.apply(null,X), y=Math.min.apply(null,Y);
+    return{x:x,y:y,w:Math.max.apply(null,X)-x,h:Math.max.apply(null,Y)-y,p:p};
+  }
+  function shape(el,t,name,descr){
+    var b=box(el);
+    if(el.tagName==="line")return{b:b,x:'<p:cxnSp><p:nvCxnSpPr>'+nv(name||"Line")+'<p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>'+xf(b)+'</a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom>'+lineX(el)+'</p:spPr></p:cxnSp>'};
+    var g="rect", av="", ss=Math.min(b.w,b.h)||1;
+    if(b.p&&b.p.length===3)g="triangle";
+    else if(b.p){g="homePlate";av='<a:gd name="adj" fmla="val '+Math.round((b.p[2][0]-b.p[1][0])/ss*1e5)+'"/>'}
+    else if(el.getAttribute("rx")){g="roundRect";av='<a:gd name="adj" fmla="val '+Math.round(A(el,"rx")/ss*1e5)+'"/>'}
+    return{b:b,x:'<p:sp><p:nvSpPr>'+nv(name||"Shape",descr)+'<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>'+xf(b)+'</a:xfrm><a:prstGeom prst="'+g+'"><a:avLst>'+av+'</a:avLst></a:prstGeom>'+fillX(el)+lineX(el)+'</p:spPr>'+body(t,"ctr")+'</p:sp>'};
+  }
+  function label(t,name){
+    var fs=A(t,"font-size"), an=t.getAttribute("text-anchor"), tr=/translate\(([-\d.]+),([-\d.]+)\)/.exec(t.getAttribute("transform")||""), b;
+    if(tr){
+      var ls=[].map.call(t.querySelectorAll("tspan"),function(s){return s.textContent}), len=Math.max.apply(null,ls.map(function(l){return tw(l,fs,true)})), th=fs*1.2*ls.length;
+      b={x:+tr[1]-len/2,y:+tr[2]-th/2,w:len,h:th}; // strip names are rotated shapes, which every slide app draws
+    }else{var wd=tw(t.textContent,fs,true)*1.15, x=A(t,"x");b={x:an==="middle"?x-wd/2:an==="end"?x-wd:x,y:A(t,"y")-fs*.95,w:wd,h:fs*1.2}}
+    return{b:b,x:'<p:sp><p:nvSpPr>'+nv(name||t.textContent)+'<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>'+xf(b,!!tr)+'</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'+body(t,tr||an==="middle"?"ctr":an==="end"?"r":"l")+'</p:sp>'};
+  }
+  // a centred text drawn on top of the shape before it becomes that shape's own text, so they move and edit together
+  function convert(els,name,descr){
+    var out=[];
+    for(var i=0;i<els.length;i++){
+      var el=els[i], nx=els[i+1];
+      if(el.tagName==="text"){if(el.textContent.trim())out.push(label(el,name));continue}
+      if(!/^(rect|line|polygon)$/.test(el.tagName))continue;
+      var t=null;
+      if(el.tagName!=="line"&&nx&&nx.tagName==="text"&&nx.getAttribute("text-anchor")==="middle"&&!nx.getAttribute("transform")){
+        var b=box(el), tx=A(nx,"x"), ty=A(nx,"y"); if(tx>=b.x&&tx<=b.x+b.w&&ty>=b.y&&ty<=b.y+b.h){t=nx;i++}
+      }
+      out.push(shape(el,t,name||(t&&t.textContent),descr));
+    }
+    return out;
+  }
+  function group(list,name,descr){
+    if(!list.length)return "";
+    if(list.length===1)return list[0].x;
+    var x=Infinity,y=Infinity,r=-Infinity,m=-Infinity;
+    list.forEach(function(s){x=Math.min(x,s.b.x);y=Math.min(y,s.b.y);r=Math.max(r,s.b.x+s.b.w);m=Math.max(m,s.b.y+s.b.h)});
+    var f=xf({x:x,y:y,w:r-x,h:m-y});
+    return '<p:grpSp><p:nvGrpSpPr>'+nv(name,descr)+'<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr>'+f+f.replace("<a:xfrm>","").replace("a:off","a:chOff").replace("a:ext","a:chExt")+'</a:xfrm></p:grpSpPr>'+list.map(function(s){return s.x}).join("")+'</p:grpSp>';
+  }
+  var kids=[].slice.call(svg.children,1), first=kids.findIndex(function(e){return e.tagName==="g"}), html="", i=0, j; // kids[0] was the white page
+  if(first<0)first=kids.length;
+  while(kids[i].tagName==="text")html+=label(kids[i++]).x; // title and subtitle
+  for(j=i;kids[j].tagName!=="rect";)j++;
+  html+=group(convert(kids.slice(i,j)),"Legend")+group(convert(kids.slice(j,first)),"Calendar");
+  for(i=first;i<kids.length&&kids[i].tagName==="g";i++){
+    var c=[].slice.call(kids[i].children), tip=c[0].textContent, it=cur().items.find(function(x){return x.id===kids[i].getAttribute("data-go")}), nm=it&&it.name||"Activity";
+    html+=group(convert(c.slice(1),nm,tip),nm,tip);
+  }
+  convert(kids.slice(i)).forEach(function(s){html+=s.x});
+  return html;
+}
+function zipStore(files){ // plain (uncompressed) zip, enough for a .pptx
+  var T=[], enc=new TextEncoder(), parts=[], dir=[], at=0, n, c, q;
+  for(n=0;n<256;n++){c=n;for(q=0;q<8;q++)c=c&1?0xEDB88320^c>>>1:c>>>1;T[n]=c>>>0}
+  function rec(size,vals){var d=new DataView(new ArrayBuffer(size)),o=0;vals.forEach(function(v){if(v[1]===2)d.setUint16(o,v[0],true);else d.setUint32(o,v[0],true);o+=v[1]});return new Uint8Array(d.buffer)}
+  files.forEach(function(f){
+    var nm=enc.encode(f[0]), b=enc.encode(f[1]), crc=0xFFFFFFFF; for(var i=0;i<b.length;i++)crc=T[(crc^b[i])&255]^crc>>>8; crc=(crc^0xFFFFFFFF)>>>0;
+    var com=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[crc,4],[b.length,4],[b.length,4],[nm.length,2],[0,2]];
+    parts.push(rec(30,[[0x04034b50,4]].concat(com)),nm,b);
+    dir.push(rec(46,[[0x02014b50,4],[20,2]].concat(com,[[0,2],[0,2],[0,2],[0,4],[at,4]])),nm);
+    at+=30+nm.length+b.length;
+  });
+  var len=dir.reduce(function(s,x){return s+x.length},0);
+  return new Blob(parts.concat(dir,[rec(22,[[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[len,4],[at,4],[0,2]])]),{type:"application/vnd.openxmlformats-officedocument.presentationml.presentation"});
+}
+function makePptx(svg){
+  var X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', O="http://schemas.openxmlformats.org/", R=O+"officeDocument/2006/relationships", CT="application/vnd.openxmlformats-officedocument.";
+  var NS=' xmlns:a="'+O+'drawingml/2006/main" xmlns:r="'+R+'" xmlns:p="'+O+'presentationml/2006/main"';
+  var ROOT='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+  function rels(l){return X+'<Relationships xmlns="'+O+'package/2006/relationships">'+l.map(function(r,i){return '<Relationship Id="rId'+(i+1)+'" Type="'+R+'/'+r[0]+'" Target="'+r[1]+'"/>'}).join("")+'</Relationships>'}
+  function clr(n,v){return '<a:'+n+'><a:srgbClr val="'+v+'"/></a:'+n+'>'}
+  var ph='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', ln='<a:ln w="9525">'+ph+'</a:ln>', ef='<a:effectStyle><a:effectLst/></a:effectStyle>', fnt='<a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface="Tahoma"/>';
+  var theme=X+'<a:theme xmlns:a="'+O+'drawingml/2006/main" name="Timeline"><a:themeElements><a:clrScheme name="Timeline">'+clr("dk1","0F2340")+clr("lt1","FFFFFF")+clr("dk2","12305E")+clr("lt2","EAF3FE")+clr("accent1","1C6FE0")+clr("accent2","5B6E88")+clr("accent3","C9DAF0")+clr("accent4","E5484D")+clr("accent5","12305E")+clr("accent6","DCEBFB")+clr("hlink","1C6FE0")+clr("folHlink","5B6E88")+
+    '</a:clrScheme><a:fontScheme name="Timeline"><a:majorFont>'+fnt+'</a:majorFont><a:minorFont>'+fnt+'</a:minorFont></a:fontScheme><a:fmtScheme name="Timeline"><a:fillStyleLst>'+ph+ph+ph+'</a:fillStyleLst><a:lnStyleLst>'+ln+ln+ln+'</a:lnStyleLst><a:effectStyleLst>'+ef+ef+ef+'</a:effectStyleLst><a:bgFillStyleLst>'+ph+ph+ph+'</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
+  return zipStore([
+    ["[Content_Types].xml",X+'<Types xmlns="'+O+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+      [["presentation.xml","presentationml.presentation.main"],["slideMasters/slideMaster1.xml","presentationml.slideMaster"],["slideLayouts/slideLayout1.xml","presentationml.slideLayout"],["slides/slide1.xml","presentationml.slide"],["theme/theme1.xml","theme"]].map(function(f){return '<Override PartName="/ppt/'+f[0]+'" ContentType="'+CT+f[1]+'+xml"/>'}).join("")+'</Types>'],
+    ["_rels/.rels",rels([["officeDocument","ppt/presentation.xml"]])],
+    ["ppt/presentation.xml",X+'<p:presentation'+NS+'><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>'],
+    ["ppt/_rels/presentation.xml.rels",rels([["slideMaster","slideMasters/slideMaster1.xml"],["slide","slides/slide1.xml"],["theme","theme/theme1.xml"]])],
+    ["ppt/slideMasters/slideMaster1.xml",X+'<p:sldMaster'+NS+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>'+ROOT+'</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>'],
+    ["ppt/slideMasters/_rels/slideMaster1.xml.rels",rels([["slideLayout","../slideLayouts/slideLayout1.xml"],["theme","../theme/theme1.xml"]])],
+    ["ppt/slideLayouts/slideLayout1.xml",X+'<p:sldLayout'+NS+' type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>'+ROOT+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>'],
+    ["ppt/slideLayouts/_rels/slideLayout1.xml.rels",rels([["slideMaster","../slideMasters/slideMaster1.xml"]])],
+    ["ppt/theme/theme1.xml",theme],
+    ["ppt/slides/slide1.xml",X+'<p:sld'+NS+'><p:cSld><p:spTree>'+ROOT+slideXml(svg)+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'],
+    ["ppt/slides/_rels/slide1.xml.rels",rels([["slideLayout","../slideLayouts/slideLayout1.xml"]])]
+  ]);
+}
+$("#btn-pptx").addEventListener("click",function(){
+  var svg=$("#chart svg"); if(!svg){toast("Add activities with dates first");return}
+  var blob=makePptx(svg), fname=fileBase()+".pptx";
+  function save(){var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Saved "+fname)}
+  if(dl){dl.save({filename:fname,data:blob}).then(function(r){if(r&&r.status==="saved")toast("Saved "+fname)}).catch(save);return}
+  save();
+});
 
 /* ---------- holidays ---------- */
 function renderHolidays(){

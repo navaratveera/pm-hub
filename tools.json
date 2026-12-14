@@ -21,7 +21,7 @@
       "icon": "timeline",
       "path": "timeline/",
       "status": "live",
-      "description": "Enter start and end dates for each SDLC activity and get a slide-ready Gantt timeline with swimlanes, holidays, milestones and status colors.",
+      "description": "Enter start and end dates for each SDLC activity and get a slide-ready Gantt timeline with swimlanes, holidays, milestones and status colors. Export it as an image or an editable PowerPoint slide.",
       "group": "Project Management",
       "builders": [
         {
