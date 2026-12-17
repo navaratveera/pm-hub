@@ -46,6 +46,21 @@
       ]
     },
     {
+      "id": "runbook-time-check",
+      "name": "Runbook Time Sync up",
+      "group": "Schedule Management",
+      "icon": "clock",
+      "path": "runbook-time-check/",
+      "status": "live",
+      "description": "Upload up to 10 versions of a cutover runbook in Excel and see at a glance where the PVT and Go/No Go times do not match.",
+      "builders": [
+        {
+          "name": "Piyawan T.",
+          "github": "beerpiyawan-del"
+        }
+      ]
+    },
+    {
       "id": "risk-matrix",
       "name": "Risk Register & Heat Map",
       "group": "Risk Management",
