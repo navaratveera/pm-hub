@@ -9,7 +9,7 @@ Free project management tools that run in the browser: no sign-up, no server.
 | Develop Team - Individual KPIs | Resource Management | [/individual-kpi/](https://navaratveera.github.io/pm-hub/individual-kpi/) | Live | [Navarat V.](https://github.com/navaratveera) |
 | Timeline Planner | Project Management | [/timeline/](https://navaratveera.github.io/pm-hub/timeline/) | Live | [Navarat V.](https://github.com/navaratveera) |
 | Activity Tracker | Schedule Management | [/activity-tracker/](https://navaratveera.github.io/pm-hub/activity-tracker/) | Live | [Navarat V.](https://github.com/navaratveera) |
-| Runbook Time Sync up | Schedule Management | [/runbook-time-check/](https://navaratveera.github.io/pm-hub/runbook-time-check/) | Live | [Piyawan T.](https://github.com/beerpiyawan-del) |
+| Runbook Time Sync up | Deployment Management | [/runbook-time-check/](https://navaratveera.github.io/pm-hub/runbook-time-check/) | Live | [Piyawan T.](https://github.com/beerpiyawan-del) |
 | Risk Register & Heat Map | Risk Management | [/risk-matrix/](https://navaratveera.github.io/pm-hub/risk-matrix/) | Live | [Navarat V.](https://github.com/navaratveera) |
 | Requirement Roadmap | Scope Management | [/requirement-roadmap/](https://navaratveera.github.io/pm-hub/requirement-roadmap/) | Live | [Piyawan T.](https://github.com/beerpiyawan-del) |
 | Work Breakdown Structure | Scope Management | /wbs/ | Coming soon | [Navarat V.](https://github.com/navaratveera) |

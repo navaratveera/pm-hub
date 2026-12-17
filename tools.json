@@ -48,7 +48,7 @@
     {
       "id": "runbook-time-check",
       "name": "Runbook Time Sync up",
-      "group": "Schedule Management",
+      "group": "Deployment Management",
       "icon": "clock",
       "path": "runbook-time-check/",
       "status": "live",
