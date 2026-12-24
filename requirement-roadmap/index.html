@@ -171,6 +171,39 @@ body {
 .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); }
 .btn-outline:hover { background: var(--border-light); color: var(--text); border-color: var(--sky-200); }
 
+/* ===== Global Filters ===== */
+.sub-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 28px;
+  background: var(--sky-50);
+  border-bottom: 1px solid var(--line);
+}
+.sub-header .sub-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-right: 2px;
+}
+.sub-header select {
+  padding: 7px 28px 7px 12px;
+  border: 1px solid var(--sky-200);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231C6FE0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 10px center;
+  appearance: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 170px;
+}
+.sub-header select:hover { border-color: var(--primary); background-color: var(--sky-100); }
+.sub-header select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+
 /* ===== Summary Cards ===== */
 .cards-grid {
   display: flex;
@@ -260,27 +293,16 @@ body {
 }
 .rm-header h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 #rmTableView { padding: 18px 22px 22px; }
-.rm-platform-sel {
-  display: flex; align-items: center; gap: 8px;
+.rm-body-scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
 }
-.rm-platform-sel label {
-  font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
-}
-.rm-platform-sel select {
-  padding: 7px 28px 7px 12px;
-  border: 1px solid var(--sky-200);
-  border-radius: 8px;
-  font-size: 0.8125rem;
-  font-family: inherit;
-  font-weight: 600;
-  color: var(--text);
-  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231C6FE0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 10px center;
-  appearance: none;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.rm-platform-sel select:hover { border-color: var(--primary); background-color: var(--sky-50); }
-.rm-platform-sel select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+.rm-body-scroll::-webkit-scrollbar { width: 8px; }
+.rm-body-scroll::-webkit-scrollbar-track { background: var(--sky-50); }
+.rm-body-scroll::-webkit-scrollbar-thumb { background: var(--sky-200); border-radius: 4px; }
 .rm-toggle-btn {
   padding: 7px 16px;
   border: 1px solid var(--border);
@@ -689,6 +711,14 @@ tr:hover { background: var(--bg); }
 
   <div class="error-msg" id="errorMsg" style="display:none"></div>
 
+  <!-- Global Filters -->
+  <div class="sub-header">
+    <span class="sub-label">Filter by</span>
+    <div class="ms-container" id="gfPlatform"></div>
+    <div class="ms-container" id="gfStatus"></div>
+    <div class="ms-container" id="gfType"></div>
+  </div>
+
   <!-- Summary Cards -->
   <div class="cards-grid" id="cardsGrid"></div>
 
@@ -717,16 +747,10 @@ tr:hover { background: var(--bg); }
     <div class="roadmap-card">
       <div class="rm-header">
         <h3>Business Roadmap</h3>
-        <div class="rm-platform-sel">
-          <label>Platform:</label>
-          <select id="rmPlatform" onchange="renderRoadmap(this.value)">
-            <option value="all">All Platforms</option>
-          </select>
-          <button class="rm-toggle-btn" id="rmToggleJson" onclick="toggleRoadmapJson()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            JSON
-          </button>
-        </div>
+        <button class="rm-toggle-btn" id="rmToggleJson" onclick="toggleRoadmapJson()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span class="rm-toggle-label">JSON</span>
+        </button>
       </div>
       <div id="rmTableView">
         <div class="rm-grid-head">
@@ -746,7 +770,9 @@ tr:hover { background: var(--bg); }
             </div>
           </div>
         </div>
-        <div id="rmBody"></div>
+        <div class="rm-body-scroll">
+          <div id="rmBody"></div>
+        </div>
       </div>
       <div class="rm-json-view" id="rmJsonView">
         <div class="rm-json-toolbar">
@@ -768,7 +794,7 @@ tr:hover { background: var(--bg); }
         <h3>Project List</h3>
         <button class="rm-toggle-btn" id="plToggleJson" onclick="toggleProjectListJson()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          JSON
+          <span class="rm-toggle-label">JSON</span>
         </button>
       </div>
       <div class="table-body">
@@ -903,10 +929,10 @@ function parseAllSheet(ws) {
 function showDashboard() {
   document.getElementById('uploadView').style.display = 'none';
   document.getElementById('dashboardView').classList.add('active');
+  populateGlobalFilters();
   renderCards();
   try { renderCharts(); } catch (e) { console.warn('Chart render error:', e); }
   renderTable();
-  updatePlatformSelector();
   renderRoadmap('all');
 }
 
@@ -922,7 +948,7 @@ function resetUpload() {
 // Helper
 function countBy(field) {
   const counts = {};
-  allData.forEach(row => {
+  getFilteredAllData().forEach(row => {
     const v = row[field];
     if (v !== null && v !== undefined && String(v).trim() !== '') {
       counts[v] = (counts[v] || 0) + 1;
@@ -931,8 +957,46 @@ function countBy(field) {
   return counts;
 }
 
+// ===== Global Filters (Platform / Status / Project Type) =====
+let globalFilters = { platform: new Set(), status: new Set(), type: new Set() };
+
+function getFilteredAllData() {
+  const { platform, status, type } = globalFilters;
+  if (platform.size === 0 && status.size === 0 && type.size === 0) return allData;
+  return allData.filter(row => {
+    if (platform.size > 0 && !platform.has(String(row['Platform'] || '').trim())) return false;
+    if (status.size > 0 && !status.has(String(row['Status'] || '').trim())) return false;
+    if (type.size > 0 && !type.has(String(row['Project type'] || '').trim())) return false;
+    return true;
+  });
+}
+
+function populateGlobalFilters() {
+  createMultiSelect('gfPlatform', 'Platform', 'Platform', onGlobalFilterChange);
+  createMultiSelect('gfStatus', 'Status', 'Status', onGlobalFilterChange);
+  createMultiSelect('gfType', 'Project Type', 'Project type', onGlobalFilterChange);
+}
+
+function getGlobalFilterSelections() {
+  const read = (id) => msState[id]?.selected || new Set();
+  return { platform: read('gfPlatform'), status: read('gfStatus'), type: read('gfType') };
+}
+
+function onGlobalFilterChange() {
+  globalFilters = getGlobalFilterSelections();
+  // Reset the per-table multi-select filters so the table reflects the global filter
+  ['msStatus', 'msPlatform', 'msType', 'msSizing'].forEach(id => {
+    if (msState[id] && msState[id].update) msState[id].update();
+  });
+  renderCards();
+  try { renderCharts(); } catch (e) { console.warn('Chart render error:', e); }
+  renderTable();
+  renderRoadmap();
+  if (projectJsonActive) renderProjectJsonView();
+}
+
 function renderCards() {
-  const total = allData.length;
+  const total = getFilteredAllData().length;
   const statuses = countBy('Status');
 
   const STATUS_CARDS = [
@@ -1099,7 +1163,7 @@ function getStatusBadge(value) {
 // ===== Multi-Select Component =====
 const msState = {}; // { id: { field, label, options: [{value, count}], selected: Set } }
 
-function createMultiSelect(containerId, label, field) {
+function createMultiSelect(containerId, label, field, onChange) {
   const counts = countBy(field);
   const options = Object.keys(counts).sort();
 
@@ -1163,7 +1227,7 @@ function createMultiSelect(containerId, label, field) {
         checkboxes.forEach(cb => cb.checked = false);
       }
       updateMultiSelectState(containerId);
-      updateTable();
+      (onChange || updateTable)();
     });
   });
 
@@ -1171,7 +1235,7 @@ function createMultiSelect(containerId, label, field) {
   container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
     cb.addEventListener('change', () => {
       updateMultiSelectState(containerId);
-      updateTable();
+      (onChange || updateTable)();
     });
   });
 
@@ -1226,7 +1290,7 @@ function updateTable() {
   const selType = msState.msType?.selected;
   const selSizing = msState.msSizing?.selected;
 
-  filteredData = allData.filter(row => {
+  filteredData = getFilteredAllData().filter(row => {
     if (selStatus && selStatus.size > 0 && !selStatus.has(String(row['Status']))) return false;
     if (selPlatform && selPlatform.size > 0 && !selPlatform.has(String(row['Platform']))) return false;
     if (selType && selType.size > 0 && !selType.has(String(row['Project type']))) return false;
@@ -1365,7 +1429,8 @@ function findFieldValue(row, partial) {
 function buildRoadmapFromData() {
   const platformMap = {};
   const defaultIdx = getCurrentMonthIndex();
-  for (const row of allData) {
+  const dataSource = getFilteredAllData();
+  for (const row of dataSource) {
     const platform = String(row['Platform'] || '').trim();
     if (!platform) continue;
     const featureName = String(row['Feature name'] || '').trim();
@@ -1387,14 +1452,6 @@ function buildRoadmapFromData() {
 }
 
 // Populate the platform <select> from the data
-function updatePlatformSelector() {
-  const platforms = [...new Set(allData.map(r => String(r['Platform'] || '').trim()).filter(p => p))].sort();
-  const sel = document.getElementById('rmPlatform');
-  const prev = sel.value;
-  sel.innerHTML = '<option value="all">All Platforms</option>' +
-    platforms.map(p => '<option value="' + p.replace(/"/g, '&quot;') + '">' + p + '</option>').join('');
-  sel.value = (prev && (prev === 'all' || platforms.includes(prev))) ? prev : 'all';
-}
 
 // Pack features into lanes: non-overlapping features share the same row
 function packLanes(features) {
@@ -1414,17 +1471,12 @@ function packLanes(features) {
   return lanes;
 }
 
-function renderRoadmap(platform) {
+function renderRoadmap() {
   const body = document.getElementById('rmBody');
   if (!body) return;
   const data = buildRoadmapFromData();
   const platforms = Object.keys(data).sort();
-  let rows;
-  if (!platform || platform === 'all') {
-    rows = platforms.map(p => ({ label: p, features: data[p] }));
-  } else {
-    rows = [{ label: platform, features: data[platform] || [] }];
-  }
+  const rows = platforms.map(p => ({ label: p, features: data[p] }));
   let html = '';
   for (const row of rows) {
     html += '<div class="rm-group">';
@@ -1453,15 +1505,18 @@ let rmJsonActive = false;
 function toggleRoadmapJson() {
   rmJsonActive = !rmJsonActive;
   const btn = document.getElementById('rmToggleJson');
+  const btnLabel = btn.querySelector('.rm-toggle-label');
   const tableView = document.getElementById('rmTableView');
   const jsonView = document.getElementById('rmJsonView');
   if (rmJsonActive) {
     btn.classList.add('active');
+    btnLabel.textContent = 'Web View';
     tableView.style.display = 'none';
     jsonView.classList.add('active');
     renderJsonView();
   } else {
     btn.classList.remove('active');
+    btnLabel.textContent = 'JSON';
     tableView.style.display = 'block';
     jsonView.classList.remove('active');
   }
@@ -1481,12 +1536,12 @@ function generateRoadmapJson(platform) {
 
   // Group rows by platform, then by (featureName + span)
   const platformMap = {};
-  for (const row of allData) {
+  const dataSource = getFilteredAllData();
+  for (const row of dataSource) {
     const plat = String(row['Platform'] || '').trim();
     if (!plat) continue;
     const featureName = String(row['Feature name'] || '').trim();
     if (!featureName) continue;
-    if (platform && platform !== 'all' && plat !== platform) continue;
 
     const techGoLiveRaw = findFieldValue(row, 'Tech go-live');
     let startIdx = parseMonthToIndex(techGoLiveRaw);
@@ -1551,8 +1606,7 @@ function syntaxHighlightJson(obj) {
 }
 
 function renderJsonView() {
-  const platform = document.getElementById('rmPlatform').value;
-  const data = generateRoadmapJson(platform);
+  const data = generateRoadmapJson();
   document.getElementById('rmJsonBox').innerHTML = syntaxHighlightJson(data);
   const totalFeatures = data.groups.reduce((s, g) => s + g.features.length, 0);
   document.getElementById('rmJsonInfo').textContent =
@@ -1560,8 +1614,7 @@ function renderJsonView() {
 }
 
 function copyRoadmapJson() {
-  const platform = document.getElementById('rmPlatform').value;
-  const data = generateRoadmapJson(platform);
+  const data = generateRoadmapJson();
   const json = JSON.stringify(data, null, 2);
   navigator.clipboard.writeText(json).then(() => {
     const btn = document.querySelector('.rm-json-copy');
@@ -1642,15 +1695,18 @@ function renderProjectJsonView() {
 function toggleProjectListJson() {
   projectJsonActive = !projectJsonActive;
   const btn = document.getElementById('plToggleJson');
+  const btnLabel = btn.querySelector('.rm-toggle-label');
   const tableView = document.querySelector('.table-body');
   const jsonView = document.getElementById('projectJsonView');
   if (projectJsonActive) {
     btn.classList.add('active');
+    btnLabel.textContent = 'Web View';
     tableView.style.display = 'none';
     jsonView.classList.add('active');
     renderProjectJsonView();
   } else {
     btn.classList.remove('active');
+    btnLabel.textContent = 'JSON';
     tableView.style.display = 'block';
     jsonView.classList.remove('active');
   }
